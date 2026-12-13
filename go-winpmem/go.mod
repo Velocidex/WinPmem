@@ -1,10 +1,10 @@
 module github.com/Velocidex/WinPmem/go-winpmem
 
-go 1.24
+go 1.25
 
 require (
 	github.com/alecthomas/kingpin v2.2.6+incompatible
-	github.com/klauspost/compress v1.18.7
+	github.com/klauspost/compress v1.20.2
 	golang.org/x/sys v0.21.0
 	gopkg.in/yaml.v2 v2.4.0
 )
