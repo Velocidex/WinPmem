@@ -92,9 +92,9 @@ PTE_STATUS pte_remap_rogue_page(_Inout_ PPTE_METHOD_DATA pPtedata, _In_ PHYS_ADD
     // Change the pte to point to the new offset.
     pPtedata->rogue_pte->page_frame = PAGE_TO_PFN(Phys_addr);
 
-    // Flush the old pte from the tlbs in the system.
-    // __invlpg(pPtedata->page_aligned_rogue_ptr.pointer);
-    // Not needed anymore, PTE has cache disable bit set. Changes to PTE have immediate result.
+    // Flush the stale translation; __invlpg only affects the current CPU,
+    // so DeviceRead keeps the thread pinned while remapping.
+    __invlpg(pPtedata->page_aligned_rogue_ptr.pointer);
 
     return PTE_SUCCESS;
 }
@@ -315,12 +315,6 @@ BOOLEAN setupBackupForOriginalRoguePage(_Inout_ PPTE_METHOD_DATA pPtedata)
         return FALSE;
     }
     
-    // Set cache disable bit. 
-    pPtedata->rogue_pte->cache_disable = 1;
-    
-    // Flush the old pte from TLB.
-    __invlpg(pPtedata->page_aligned_rogue_ptr.pointer);
-
     pPtedata->pte_method_is_ready_to_use = TRUE;
 
     return TRUE;

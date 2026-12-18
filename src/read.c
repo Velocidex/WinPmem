@@ -260,6 +260,9 @@ NTSTATUS DeviceRead(_In_ PDEVICE_EXTENSION extension,
     unsigned char * mdl_buffer = NULL;
     PMDL mdl = NULL;
     NTSTATUS status = STATUS_SUCCESS;
+    #if defined(_WIN64)
+    KAFFINITY previous_affinity = 0;
+    #endif
 
     *total_read = 0;
 
@@ -273,6 +276,10 @@ NTSTATUS DeviceRead(_In_ PDEVICE_EXTENSION extension,
     if (extension->mode == PMEM_MODE_PTE)  // The PTE method is not thread-safe.
     {
         ExAcquireFastMutex(&extension->mu); // Don't forget to always free the Mutex!
+
+        // __invlpg only flushes the current CPU's TLB; pin the thread so a
+        // migration cannot expose another CPU's stale translation.
+        previous_affinity = KeSetSystemAffinityThreadEx(1);
     }
     #endif
 
@@ -373,6 +380,7 @@ end:
     #if defined(_WIN64)
     if (extension->mode == PMEM_MODE_PTE)
     {
+        KeRevertToUserAffinityThreadEx(previous_affinity);
         ExReleaseFastMutex(&extension->mu);
     }
     #endif
